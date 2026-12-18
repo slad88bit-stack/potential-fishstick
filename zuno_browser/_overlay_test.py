@@ -54,11 +54,21 @@ def run_steps():
 EDGE = M.EDGE
 
 # --- стартовое состояние: докированная панель
+geo0 = []
+
+
+def record_geo():
+    geo0.append(b.geometry())
+    print("   geometry recorded:", geo0[0].width(), "x", geo0[0].height(), flush=True)
+
+
+step("record geometry", record_geo)
 step(
     "initial docked",
     lambda: (
         check(b._top_mode == "docked", "по умолчанию режим docked"),
         check(b.root.indexOf(b.top) == 0, "панель в layout окна"),
+        check(b.minimumSize().width() > 0, f"мин. размер окна зафиксирован ({b.minimumSize().width()}x{b.minimumSize().height()})"),
     ),
 )
 
@@ -76,16 +86,33 @@ def enable_overlay():
     check(b.body_w.geometry().y() <= EDGE + 1, "контент тянется от верха окна (не вытеснен вниз)")
     check(b.btn_overlay.isChecked(), "кнопка OVERLAY в тулбаре отмечена")
     check(b.top.grab().save("/tmp/zuno_overlay.png"), "скриншот панели сохранён")
+    check(bool(geo0) and b.geometry() == geo0[0], f"окно НЕ изменило размер при включении ({b.geometry().width()}x{b.geometry().height()})")
 
 
 step("enable overlay", enable_overlay)
 
-# --- панель реагирует на resize
-step("resize", lambda: b.resize(900, 700))
+
+# --- имитация «спонтанного» изменения размера окна (WM/платформа) — pin должен вернуть
+def spurious_resize():
+    QTimer.singleShot(20, lambda: b.resize(1400, 900))
+
+
+step("spurious resize", spurious_resize)
+
+
+def pin_restored():
+    ok = bool(geo0) and b.geometry() == geo0[0]
+    check(ok, f"pin вернул геометрию окна ({b.geometry().width()}x{b.geometry().height()} -> {geo0[0].width()}x{geo0[0].height()})")
+
+
+step("pin restored window", pin_restored)
+
+# --- панель реагирует на resize (не меньше зафиксированного минимума окна)
+step("resize", lambda: b.resize(1200, 750))
 
 def resize_check():
     g = b.top.geometry()
-    check(g.width() == 900 - 2 * EDGE, f"после resize ширина панели ({g.width()} == {900 - 2 * EDGE})")
+    check(g.width() == 1200 - 2 * EDGE, f"после resize ширина панели ({g.width()} == {1200 - 2 * EDGE})")
     check(b.stack.geometry().height() > 400, f"страница высокая ({b.stack.geometry().height()})")
     check(g.y() == EDGE, f"панель прижата к верхней рамке (y={g.y()})")
 

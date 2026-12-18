@@ -247,6 +247,12 @@ class Browser(QWidget):
         self.resize(int(win.get("width", 1360)), int(win.get("height", 860)))
         if win.get("maximized"):
             self.showMaximized()
+        # Фиксируем минимальный размер окна явно: иначе при переключении Overlay/Zen
+        # панель выходит из layout, минимальный размер меняется, и оконный менеджер
+        # может «пережать» окно под новые хинты.
+        mh = self.minimumSizeHint()
+        if mh.width() > 0 and mh.height() > 0:
+            self.setMinimumSize(mh)
         self.switch_workspace(self.active_ws)
 
     # ------------------------------------------------------------------ профили и загрузки
@@ -745,9 +751,35 @@ class Browser(QWidget):
         self._top_h = h
         return m, m, max(1, self.width() - 2 * m), h
 
+    def _pin_window(self, geo: Any, state: Any, delays: tuple[int, ...] = (0, 80, 300, 700)) -> None:
+        """Не даёт окну изменить размер/состояние при переключении режимов панели."""
+        fs = Qt.WindowState.WindowFullScreen
+        mx = Qt.WindowState.WindowMaximized
+        if state & fs:
+            return  # переходы в/из fullscreen управляет update_fullscreen
+
+        def pin() -> None:
+            try:
+                cur = self.windowState()
+                if (state & mx) and not (cur & (mx | fs)):
+                    self.setWindowState(state)
+                if (
+                    not (state & mx)
+                    and not (self.isMaximized() or self.isFullScreen())
+                    and self.geometry() != geo
+                ):
+                    self.setGeometry(geo)
+            except Exception:
+                pass
+
+        for ms in delays:
+            QTimer.singleShot(ms, pin)
+
     def _set_top_mode(self, mode: str) -> None:
         if mode == self._top_mode:
             return
+        keep_geo = self.geometry()
+        keep_state = self.windowState()
         old = self._top_mode
         self._top_mode = mode
         if old == "floating":
@@ -779,6 +811,7 @@ class Browser(QWidget):
             self.top.setGeometry(0, -h, self.width(), h)
             self.top.show()
             self.top.raise_()
+        self._pin_window(keep_geo, keep_state)
 
     def update_margins(self) -> None:
         full = self.isMaximized() or self.isFullScreen()
