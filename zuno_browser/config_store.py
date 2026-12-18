@@ -37,6 +37,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "show_home": True,
         "show_monitor": False,
         "overlay_ui": False,
+        "zuno_style": True,
         "sidebar_collapsed": False,
         "sidebar_page": 0,
         "performance_mode": False,

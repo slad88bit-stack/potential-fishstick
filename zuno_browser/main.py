@@ -525,6 +525,9 @@ class Browser(QWidget):
 
     def _build_eyes_menu(self) -> QMenu:
         m = QMenu(self)
+        self.act_zuno_style = m.addAction("Zuno-стиль страниц (цвета Ember на сайтах)")
+        self.act_zuno_style.setCheckable(True)
+        self.act_zuno_style.triggered.connect(lambda _c=False: self.toggle_zuno_style())
         self.act_night = m.addAction("Тёмная тема для любых сайтов")
         self.act_night.setCheckable(True)
         self.act_night.triggered.connect(lambda _c=False: self.toggle_night())
@@ -670,7 +673,7 @@ class Browser(QWidget):
             self.apply_theme_debounced()
         elif key == "adblock":
             self.adblock.enabled = bool(self.config.get("settings.adblock", True))
-        elif key in ("night_mode", "blue_light", "site_css"):
+        elif key in ("night_mode", "blue_light", "site_css", "zuno_style"):
             self._inject_timer.start()
         elif key == "performance_mode":
             self.apply_performance()
@@ -1733,7 +1736,12 @@ class Browser(QWidget):
     # ------------------------------------------------------------------ Night / Reader
     def _injection_js(self) -> str:
         s = self.config.data["settings"]
-        return build_injection_js(bool(s.get("night_mode")), int(s.get("blue_light", 0)), str(s.get("site_css", "")))
+        return build_injection_js(
+            bool(s.get("night_mode")),
+            int(s.get("blue_light", 0)),
+            str(s.get("site_css", "")),
+            bool(s.get("zuno_style", True)),
+        )
 
     def update_injection(self) -> None:
         js = self._injection_js()
@@ -1762,6 +1770,16 @@ class Browser(QWidget):
         self.set_setting("night_mode", on)
         self.sounds.play("mode")
         self.toast("Ночной режим сайтов: " + ("включён" if on else "выключен"))
+
+    def toggle_zuno_style(self) -> None:
+        on = not bool(self.config.get("settings.zuno_style", True))
+        self.set_setting("zuno_style", on)
+        self.sounds.play("mode")
+        self.toast(
+            "Zuno-стиль страниц: включён — сайты в цветах Ember"
+            if on
+            else "Zuno-стиль страниц: выключен — сайты в своих цветах"
+        )
 
     def _blue_changed(self, value: int) -> None:
         self.blue_lbl.setText(f"Фильтр синего света: {value}%")
@@ -1871,8 +1889,10 @@ class Browser(QWidget):
         self.btn_studio.setChecked(self.studio_open)
         night = bool(s.get("night_mode"))
         blue = int(s.get("blue_light", 0)) > 0
+        zuno_style = bool(s.get("zuno_style", True))
         self.act_night.setChecked(night)
-        self.btn_eyes.setChecked(night or blue)
+        self.act_zuno_style.setChecked(zuno_style)
+        self.btn_eyes.setChecked(night or blue or zuno_style)
         if t:
             self.btn_ghost.setChecked(t.private)
             self.btn_split.setChecked(len(t.views) > 1)
@@ -2086,6 +2106,7 @@ class Browser(QWidget):
             add("Пространство", f"{ws['icon']} {ws['name']}", lambda w=ws["id"]: self.switch_workspace(w))
         add("Режим", "Zen / Focus (F11)", self.toggle_zen)
         add("Режим", "Интерфейс поверх страницы (Ctrl+Shift+O)", self.toggle_overlay)
+        add("Режим", "Zuno-стиль страниц (цвета Ember на сайтах)", self.toggle_zuno_style)
         add("Режим", "Split-Screen: включить / выключить", self.toggle_split)
         add("Режим", "Ghost: новая приватная вкладка", self.new_private_tab)
         add("Режим", "Ghost: мгновенная очистка", self.instant_wipe)

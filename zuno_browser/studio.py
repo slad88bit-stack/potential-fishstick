@@ -229,6 +229,7 @@ class Studio(QFrame):
         self._check("show_sidebar", "Боковая панель", lay)
         self._check("show_home", "Кнопка «Домой»", lay)
         self._check("show_monitor", "Виджет системного монитора (RAM/CPU)", lay)
+        self._check("zuno_style", "Zuno-стиль страниц (цвета Ember на сайтах)", lay)
         self._check("overlay_ui", "Интерфейс поверх страницы (панель плавает над сайтом)", lay)
         lay.addWidget(
             self._muted(

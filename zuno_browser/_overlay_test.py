@@ -149,5 +149,27 @@ def shortcut_check():
 
 step("shortcut", shortcut_check, delay=300)
 
+# --- Zuno-стиль страниц: по умолчанию включён, переключается
+def zuno_style_default():
+    check(DEFAULT_CONFIG["settings"].get("zuno_style") is True, "zuno_style по умолчанию True")
+    check("#18090B" in b._injection_js(), "инъекция содержит палитру ZUNO_CSS")
+    check(getattr(b, "act_zuno_style", None) is not None and b.act_zuno_style.isChecked(), "пункт «Zuno-стиль» в меню EYES отмечен")
+
+
+step("zuno style default", zuno_style_default)
+
+def zuno_style_toggle():
+    b.toggle_zuno_style()
+    check(not bool(b.config.get("settings.zuno_style", True)), "toggle выключает стиль")
+    check("#18090B" not in b._injection_js(), "после выключения палитры нет в инъекции")
+    check(not b.act_zuno_style.isChecked(), "галочка в меню снята")
+    b.toggle_zuno_style()
+    check(bool(b.config.get("settings.zuno_style", True)), "toggle включает обратно")
+    check("#18090B" in b._injection_js(), "после включения палитра вернулась")
+    check(b.act_zuno_style.isChecked(), "галочка снова стоит")
+
+
+step("zuno style toggle", zuno_style_toggle)
+
 QTimer.singleShot(400, run_steps)
 sys.exit(app.exec())

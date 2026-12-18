@@ -254,8 +254,58 @@ _INJECT_TEMPLATE = r"""
 """
 
 
-def build_injection_js(night: bool, blue_light: int, site_css: str) -> str:
+# Полный «Zuno-стиль» для любых сайтов: фон, текст, ссылки, поля и скроллбары
+# перекрашиваются в палитру Ember. Картинки и видео не трогаем.
+ZUNO_CSS = """
+:root {
+  --zuno-bg: #18090B; --zuno-panel: #261013; --zuno-field: #14070A;
+  --zuno-border: #7A3B2A; --zuno-text: #FFF3E6; --zuno-muted: #C0A18C;
+  --zuno-accent: #FF6B1A; --zuno-accent2: #FFA630;
+}
+html, body {
+  background: #18090B !important; color: #FFF3E6 !important;
+  font-family: 'DejaVu Sans Mono', 'Cascadia Mono', Consolas, 'Courier New', monospace !important;
+}
+body * {
+  background-color: transparent !important;
+  color: #FFF3E6 !important;
+  border-color: #7A3B2A !important;
+  box-shadow: none !important;
+}
+h1, h2, h3, h4, h5, h6 { color: #FFA630 !important; }
+a, a span, a div, a b, a strong, a em { color: #FFA630 !important; }
+a:visited, a:visited * { color: #FF6B1A !important; }
+a:hover { color: #FF6B1A !important; }
+input, textarea, select, button, [role=button], [role=menuitem], [role=tab], [role=option] {
+  background: #14070A !important; color: #FFF3E6 !important;
+  border: 2px solid #7A3B2A !important; border-radius: 0 !important;
+}
+input::placeholder, textarea::placeholder { color: #C0A18C !important; }
+img, video, picture, canvas, iframe, svg { background-color: transparent !important; box-shadow: none !important; }
+code, pre, kbd, samp { background: #14070A !important; color: #FFA630 !important; border-color: #7A3B2A !important; }
+hr { background: #7A3B2A !important; border: none !important; height: 2px !important; }
+::selection { background: #FF6B1A !important; color: #1A0B08 !important; }
+::-webkit-scrollbar { width: 12px; height: 12px; }
+::-webkit-scrollbar-track { background: #18090B !important; }
+::-webkit-scrollbar-thumb { background: #7A3B2A !important; border: 2px solid #18090B !important; }
+::-webkit-scrollbar-thumb:hover { background: #FF6B1A !important; }
+header, nav, footer, [role=banner], [role=navigation] {
+  background: #120608 !important; border-color: #7A3B2A !important;
+}
+/* карточки результатов Google — панели Ember */
+#search .g {
+  background: #261013 !important;
+  border: 2px solid #7A3B2A !important;
+  padding: 14px !important; margin: 0 0 14px !important;
+}
+#main, #rcnt, #cnt, #center_col, #res { background: #18090B !important; }
+"""
+
+
+def build_injection_js(night: bool, blue_light: int, site_css: str, zuno: bool = False) -> str:
     parts: list[str] = []
+    if zuno:
+        parts.append(ZUNO_CSS)
     if night:
         parts.append(NIGHT_CSS)
     if site_css.strip():
